@@ -6,7 +6,6 @@
   <title>Tablero de Control - Taller Quilmes</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* Barra de desplazamiento discreta por si un sector supera las 25 unidades */
     .scroll-fino::-webkit-scrollbar { width: 5px; height: 5px; }
     .scroll-fino::-webkit-scrollbar-track { background: #161b1f; border-radius: 4px; }
     .scroll-fino::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
@@ -90,9 +89,9 @@
     </div>
   </div>
 
-  <!-- Tablero Kanban Panorámico (8 columnas: Fosas - Mecánica ocupa 2 columnas de ancho) -->
+  <!-- Tablero Kanban Panorámico (Grilla de 10: Mecánica ocupa 2 columnas + 8 sectores de 1 columna) -->
   <main class="flex-1 p-2.5 overflow-x-auto lg:overflow-y-hidden flex flex-col">
-    <div id="tablero" class="grid grid-cols-8 gap-2 min-w-[1280px] flex-1 lg:h-full lg:min-h-0"></div>
+    <div id="tablero" class="grid grid-cols-10 gap-2 min-w-[1460px] flex-1 lg:h-full lg:min-h-0"></div>
   </main>
 
   <!-- Modal Ingresar / Editar Unidad -->
@@ -221,13 +220,15 @@
 
   <script>
     const SECTORES = [
-      { id: 'INGRESO / DIAGNÓSTICO', corto: 'INGRESO / DIAG.', borde: 'border-t-emerald-500', bar: 'bg-emerald-500', doble: false },
-      { id: 'FOSAS - MECÁNICA', corto: 'FOSAS - MECÁNICA', borde: 'border-t-amber-500', bar: 'bg-amber-500', doble: true },
+      { id: 'INGRESO', corto: 'INGRESO', borde: 'border-t-emerald-500', bar: 'bg-emerald-500', doble: false },
+      { id: 'MECÁNICA', corto: 'MECÁNICA', borde: 'border-t-amber-500', bar: 'bg-amber-500', doble: true },
       { id: 'ELECTRICIDAD', corto: 'ELECTRICIDAD', borde: 'border-t-blue-500', bar: 'bg-blue-500', doble: false },
-      { id: 'CHAPA Y PINTURA', corto: 'CHAPA Y PINTURA', borde: 'border-t-purple-500', bar: 'bg-purple-500', doble: false },
-      { id: 'GOMERÍA / FRENOS', corto: 'GOMERÍA / FRENOS', borde: 'border-t-cyan-500', bar: 'bg-cyan-500', doble: false },
-      { id: 'ESPERA DE REPUESTOS', corto: 'ESP. REPUESTOS', borde: 'border-t-yellow-400', bar: 'bg-yellow-400', doble: false },
-      { id: 'LISTO PARA EGRESO', corto: 'LISTO EGRESO', borde: 'border-t-green-400', bar: 'bg-green-400', doble: false }
+      { id: 'GOMERÍA', corto: 'GOMERÍA', borde: 'border-t-cyan-500', bar: 'bg-cyan-500', doble: false },
+      { id: 'ESTÉTICA LIGERA', corto: 'ESTÉTICA LIG.', borde: 'border-t-purple-500', bar: 'bg-purple-500', doble: false },
+      { id: 'CHAPA Y PINTURA', corto: 'CHAPA Y PINT.', borde: 'border-t-pink-500', bar: 'bg-pink-500', doble: false },
+      { id: 'LAVADERO', corto: 'LAVADERO', borde: 'border-t-sky-400', bar: 'bg-sky-400', doble: false },
+      { id: 'MECÁNICA PESADA', corto: 'MEC. PESADA', borde: 'border-t-orange-500', bar: 'bg-orange-500', doble: false },
+      { id: 'EGRESO', corto: 'EGRESO', borde: 'border-t-green-400', bar: 'bg-green-400', doble: false }
     ];
 
     const CLAVE_UNIDADES = 'taller_quilmes_unidades_v4';
@@ -242,20 +243,37 @@
     let idArrastrado = null;
     let sincronizando = false;
 
+    function normalizarSector(sec) {
+      const s = String(sec || '').trim().toUpperCase();
+      const mapa = {
+        'INGRESO / DIAGNÓSTICO': 'INGRESO',
+        'FOSAS - MECÁNICA': 'MECÁNICA',
+        'MECANICA': 'MECÁNICA',
+        'GOMERÍA / FRENOS': 'GOMERÍA',
+        'GOMERIA': 'GOMERÍA',
+        'ESTETICA LIGERA': 'ESTÉTICA LIGERA',
+        'ESPERA DE REPUESTOS': 'MECÁNICA PESADA',
+        'MECANICA PESADA': 'MECÁNICA PESADA',
+        'LISTO PARA EGRESO': 'EGRESO'
+      };
+      const convertido = mapa[s] || s;
+      return SECTORES.some(x => x.id === convertido) ? convertido : 'INGRESO';
+    }
+
     function generarEjemplos() {
       const ahora = Date.now();
       const min = 60 * 1000;
       return {
         unidades: [
-          { id: 1, interno: '325', motivo: 'SERVICE PREVENTIVO', sector: 'INGRESO / DIAGNÓSTICO', prioridad: 'NORMAL', ingresoTaller: ahora - 35 * min, inicioSectorActual: ahora - 35 * min },
-          { id: 2, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'FOSAS - MECÁNICA', prioridad: 'URGENTE', ingresoTaller: ahora - 190 * min, inicioSectorActual: ahora - 150 * min },
+          { id: 1, interno: '325', motivo: 'SERVICE PREVENTIVO', sector: 'INGRESO', prioridad: 'NORMAL', ingresoTaller: ahora - 35 * min, inicioSectorActual: ahora - 35 * min },
+          { id: 2, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'MECÁNICA', prioridad: 'URGENTE', ingresoTaller: ahora - 190 * min, inicioSectorActual: ahora - 150 * min },
           { id: 3, interno: '314', motivo: 'BOCINA / TEMPERATURA', sector: 'ELECTRICIDAD', prioridad: 'NORMAL', ingresoTaller: ahora - 110 * min, inicioSectorActual: ahora - 85 * min },
-          { id: 4, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'GOMERÍA / FRENOS', prioridad: 'NORMAL', ingresoTaller: ahora - 75 * min, inicioSectorActual: ahora - 55 * min }
+          { id: 4, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'GOMERÍA', prioridad: 'NORMAL', ingresoTaller: ahora - 75 * min, inicioSectorActual: ahora - 55 * min }
         ],
         logs: [
-          { id: 101, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 190 * min, salida: ahora - 150 * min, duracionSeg: 40 * 60, estado: 'TRASLADO A FOSAS - MECÁNICA' },
-          { id: 102, interno: '314', motivo: 'BOCINA / TEMPERATURA', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 110 * min, salida: ahora - 85 * min, duracionSeg: 25 * 60, estado: 'TRASLADO A ELECTRICIDAD' },
-          { id: 103, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 75 * min, salida: ahora - 55 * min, duracionSeg: 20 * 60, estado: 'TRASLADO A GOMERÍA / FRENOS' }
+          { id: 101, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'INGRESO', entrada: ahora - 190 * min, salida: ahora - 150 * min, duracionSeg: 40 * 60, estado: 'TRASLADO A MECÁNICA' },
+          { id: 102, interno: '314', motivo: 'BOCINA / TEMPERATURA', sector: 'INGRESO', entrada: ahora - 110 * min, salida: ahora - 85 * min, duracionSeg: 25 * 60, estado: 'TRASLADO A ELECTRICIDAD' },
+          { id: 103, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'INGRESO', entrada: ahora - 75 * min, salida: ahora - 55 * min, duracionSeg: 20 * 60, estado: 'TRASLADO A GOMERÍA' }
         ]
       };
     }
@@ -277,7 +295,7 @@
       const lGuardados = localStorage.getItem(CLAVE_LOGS);
 
       if (uGuardadas !== null) {
-        unidades = JSON.parse(uGuardadas);
+        unidades = JSON.parse(uGuardadas).map(u => ({ ...u, sector: normalizarSector(u.sector) }));
         logsMovimientos = lGuardados ? JSON.parse(lGuardados) : [];
       } else if (!webhookUrl) {
         const demo = generarEjemplos();
@@ -352,7 +370,7 @@
         const res = await fetch(webhookUrl);
         const data = await res.json();
         if (data && data.ok) {
-          unidades = data.unidades || [];
+          unidades = (data.unidades || []).map(u => ({ ...u, sector: normalizarSector(u.sector) }));
           logsMovimientos = data.logs || [];
           guardarLocal();
           render();
@@ -392,13 +410,12 @@
     }
 
     function renderizarTarjeta(u, sec, ahora) {
-      const esEgreso = sec.id === 'LISTO PARA EGRESO';
+      const esEgreso = sec.id === 'EGRESO';
       const esUrgente = u.prioridad === 'URGENTE';
       const segSector = Math.max(1, Math.floor((ahora - Number(u.inicioSectorActual)) / 1000));
       const segTotal = Math.max(1, Math.floor((ahora - Number(u.ingresoTaller)) / 1000));
       const alertaTiempo = segSector > 14400 ? 'text-red-400' : segSector > 7200 ? 'text-amber-400' : 'text-emerald-400';
 
-      // MODO 1: TV / ULTRA COMPACTO (Máxima cantidad de internos en pantalla)
       if (densidad === 'ultra') {
         return `
           <div draggable="true" ondragstart="idArrastrado=${u.id}" ondragend="idArrastrado=null"
@@ -418,7 +435,6 @@
         `;
       }
 
-      // MODO 2: DETALLADA (Tarjetas grandes)
       if (densidad === 'detallada') {
         return `
           <div draggable="true" ondragstart="idArrastrado=${u.id}" ondragend="idArrastrado=null"
@@ -448,7 +464,6 @@
         `;
       }
 
-      // MODO 3 (POR DEFECTO): COMPACTA (Equilibrio ideal para ver todo en pantalla sin perder controles)
       return `
         <div draggable="true" ondragstart="idArrastrado=${u.id}" ondragend="idArrastrado=null"
              class="bg-[#232a30] hover:bg-[#2a333a] border ${esUrgente ? 'border-red-500/70' : 'border-gray-700/90'} p-2 rounded-md cursor-grab active:cursor-grabbing shadow-sm transition">
@@ -494,8 +509,7 @@
 
       SECTORES.forEach(sec => {
         const items = filtradas.filter(u => u.sector === sec.id);
-        // Fosas - Mecánica ocupa 2 columnas de ancho; además divide internamente en 2 columnas si tiene >= 4 coches (o >= 6 en otros sectores)
-        const usarGrillaDoble = (sec.doble && items.length >= 4) || (!sec.doble && items.length >= 6);
+        const usarGrillaDoble = (sec.doble && items.length >= 3) || (!sec.doble && items.length >= 6);
         const claseContenedorItems = usarGrillaDoble
           ? 'grid grid-cols-2 gap-1.5 content-start'
           : (densidad === 'ultra' ? 'space-y-1' : 'space-y-1.5');
@@ -507,7 +521,7 @@
 
         col.innerHTML = `
           <div class="flex justify-between items-center mb-2 px-0.5 shrink-0">
-            <h2 class="text-[10px] font-bold text-gray-300 tracking-wider truncate">${sec.id}</h2>
+            <h2 class="text-[10px] font-bold text-gray-300 tracking-wider truncate" title="${sec.id}">${sec.id}</h2>
             <span class="bg-gray-800 text-gray-200 text-[11px] px-2 py-0.2 rounded-full font-bold shrink-0">${items.length}</span>
           </div>
           <div class="${claseContenedorItems} flex-1 lg:overflow-y-auto scroll-fino pr-0.5">
@@ -747,7 +761,7 @@
             return;
           }
           if (!confirm(`Se cargarán ${data.unidades.length} unidades activas y ${data.logsMovimientos.length} registros históricos. ¿Continuar?`)) return;
-          unidades = data.unidades;
+          unidades = data.unidades.map(u => ({ ...u, sector: normalizarSector(u.sector) }));
           logsMovimientos = data.logsMovimientos;
           guardarLocal();
           render();
@@ -772,7 +786,7 @@
       document.getElementById('input-interno').value = '';
       document.getElementById('input-motivo').value = '';
       document.getElementById('input-prioridad').value = 'NORMAL';
-      poblarSelectSectores('INGRESO / DIAGNÓSTICO');
+      poblarSelectSectores('INGRESO');
       document.getElementById('modal-unidad').classList.remove('hidden');
       document.getElementById('modal-unidad').classList.add('flex');
       document.getElementById('input-interno').focus();
