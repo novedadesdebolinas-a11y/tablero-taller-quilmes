@@ -13,7 +13,7 @@
     <div class="flex items-center gap-3">
       <div class="bg-[#1db954] text-black p-2 rounded-lg flex items-center justify-center shadow">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2296.07 2.572-1.065z" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
       </div>
@@ -41,8 +41,8 @@
         </div>
       </button>
 
-      <button onclick="abrirConfigNube()" class="bg-[#121619] hover:bg-gray-800 px-3 py-2 rounded-lg border border-gray-700 text-xs text-gray-300 cursor-pointer transition" title="Conectar respaldo en Google Sheets">
-        ☁ Base Nube: <span id="estado-nube" class="font-bold text-gray-400">Local</span>
+      <button onclick="abrirConfigNube()" class="bg-[#121619] hover:bg-gray-800 px-3 py-2 rounded-lg border border-gray-700 text-xs text-gray-300 cursor-pointer transition" title="Sincronizar con otras PCs vía Google Sheets">
+        ☁ Multi-PC: <span id="estado-nube" class="font-bold text-gray-400">Solo esta PC</span>
       </button>
 
       <button onclick="abrirModalNueva()" class="bg-[#1db954] hover:bg-[#18a349] text-black font-bold px-4 py-2.5 rounded-lg transition cursor-pointer shadow">
@@ -53,8 +53,14 @@
 
   <!-- Barra Secundaria -->
   <div class="bg-[#161b1f] text-xs text-gray-400 px-6 py-2 border-b border-gray-800/80 flex flex-wrap items-center justify-between gap-2">
-    <span>Cronómetro activo por sector · Cada traslado registra fecha, hora y permanencia</span>
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2">
+      <span>Cronómetro activo por sector</span>
+      <span id="indicador-sync" class="text-[11px] text-emerald-400 font-medium"></span>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <button onclick="cargarDesdeNube(true)" id="btn-refrescar-nube" class="hidden text-emerald-400 hover:text-emerald-300 underline cursor-pointer">
+        ↻ Sincronizar ahora
+      </button>
       <button onclick="cargarEjemplos()" class="text-gray-400 hover:text-white underline cursor-pointer">
         Restaurar ejemplos (312, 314, 318, 325)
       </button>
@@ -94,7 +100,7 @@
           <input id="input-motivo" type="text" placeholder="Ej: Arranque / Pérdida de aire" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]">
         </div>
         <div>
-          <label class="text-xs text-gray-400 font-semibold">Sector Inicial</label>
+          <label class="text-xs text-gray-400 font-semibold">Sector</label>
           <select id="input-sector" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]"></select>
         </div>
       </div>
@@ -113,10 +119,17 @@
           <h2 class="text-lg font-bold text-white">Tiempos por Sector y Base de Movimientos - Taller Quilmes</h2>
           <p class="text-xs text-gray-400">Incluye movimientos cerrados + tiempo en curso de unidades actualmente en taller</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button onclick="exportarCSV()" class="bg-[#1db954] hover:bg-[#18a349] text-black font-bold px-3.5 py-2 rounded-lg text-xs cursor-pointer">
-            ⬇ Exportar Excel (CSV)
+            ⬇ Reporte Excel (CSV)
           </button>
+          <button onclick="exportarBackupJSON()" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 px-3 py-2 rounded-lg text-xs cursor-pointer" title="Guardar archivo para pasar a otra PC">
+            💾 Respaldo (.json)
+          </button>
+          <label class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 px-3 py-2 rounded-lg text-xs cursor-pointer" title="Cargar archivo desde otra PC">
+            📂 Restaurar (.json)
+            <input type="file" accept=".json" onchange="importarBackupJSON(event)" class="hidden">
+          </label>
           <button onclick="limpiarBaseDatos()" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-3 py-2 rounded-lg text-xs cursor-pointer">
             Borrar historial
           </button>
@@ -160,19 +173,29 @@
     </div>
   </div>
 
-  <!-- Modal Configuración Base en la Nube -->
+  <!-- Modal Configuración Sincronización Multi-PC -->
   <div id="modal-nube" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
     <div class="bg-[#1a2024] border border-gray-700 p-6 rounded-xl w-full max-w-lg shadow-2xl">
-      <h2 class="text-lg font-bold text-white mb-2">Conectar Base de Datos en Google Sheets</h2>
+      <h2 class="text-lg font-bold text-white mb-2">Sincronizar con Otra PC (Google Sheets)</h2>
       <p class="text-xs text-gray-400 mb-4">
-        Opcional: Pegá la URL de una Aplicación Web de Google Apps Script (<code class="text-emerald-400">doPost</code>) para guardar una copia automática de cada movimiento en Google Sheets además del almacenamiento local.
+        Conectá una planilla de Google Sheets para que la PC que opera el taller y tu computadora compartan los mismos colectivos y tiempos en vivo.
       </p>
-      <label class="text-xs text-gray-300 font-semibold">URL del Webhook (Google Apps Script)</label>
-      <input id="input-webhook" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+      <label class="text-xs text-gray-300 font-semibold">URL de la Aplicación Web (Google Apps Script)</label>
+      <input id="input-webhook" type="url" oninput="actualizarLinkCompartible()" placeholder="https://script.google.com/macros/s/.../exec"
              class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-xs text-white focus:outline-none focus:border-[#1db954]">
+
+      <div id="caja-link-taller" class="hidden mt-4 bg-[#121619] border border-emerald-500/30 rounded-lg p-3">
+        <p class="text-[11px] text-emerald-400 font-bold mb-1">Link listo para abrir en la PC del taller:</p>
+        <p class="text-[10px] text-gray-400 mb-2">Abrí este enlace en la otra PC y quedará conectada automáticamente a la misma base:</p>
+        <div class="flex gap-2">
+          <input id="link-compartible" type="text" readonly class="flex-1 bg-[#1a2024] border border-gray-700 rounded px-2 py-1.5 text-[11px] text-gray-200">
+          <button onclick="copiarLinkTaller()" class="bg-[#1db954] text-black font-bold px-3 py-1.5 rounded text-xs cursor-pointer">Copiar</button>
+        </div>
+      </div>
+
       <div class="flex justify-end gap-2 mt-6">
         <button onclick="cerrarConfigNube()" class="px-4 py-2 text-gray-400 hover:text-white text-xs cursor-pointer">Cancelar</button>
-        <button onclick="guardarConfigNube()" class="bg-[#1db954] text-black font-bold px-4 py-2 rounded-lg text-xs cursor-pointer">Guardar Conexión</button>
+        <button onclick="guardarConfigNube()" class="bg-[#1db954] text-black font-bold px-4 py-2 rounded-lg text-xs cursor-pointer">Guardar y Sincronizar</button>
       </div>
     </div>
   </div>
@@ -188,14 +211,15 @@
       { id: 'LISTO PARA EGRESO', borde: 'border-t-green-400', bar: 'bg-green-400' }
     ];
 
-    const CLAVE_UNIDADES = 'taller_quilmes_unidades_v3';
-    const CLAVE_LOGS = 'taller_quilmes_logs_v3';
-    const CLAVE_WEBHOOK = 'taller_quilmes_webhook_v3';
+    const CLAVE_UNIDADES = 'taller_quilmes_unidades_v4';
+    const CLAVE_LOGS = 'taller_quilmes_logs_v4';
+    const CLAVE_WEBHOOK = 'taller_quilmes_webhook_v4';
 
     let unidades = [];
     let logsMovimientos = [];
     let webhookUrl = '';
     let idArrastrado = null;
+    let sincronizando = false;
 
     function generarEjemplos() {
       const ahora = Date.now();
@@ -208,22 +232,30 @@
           { id: 4, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'GOMERÍA / FRENOS', prioridad: 'NORMAL', ingresoTaller: ahora - 75 * min, inicioSectorActual: ahora - 55 * min }
         ],
         logs: [
-          { id: 101, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 190 * min, salida: ahora - 150 * min, duracionSeg: 40 * 60, estado: 'COMPLETADO' },
-          { id: 102, interno: '314', motivo: 'BOCINA / TEMPERATURA', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 110 * min, salida: ahora - 85 * min, duracionSeg: 25 * 60, estado: 'COMPLETADO' },
-          { id: 103, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 75 * min, salida: ahora - 55 * min, duracionSeg: 20 * 60, estado: 'COMPLETADO' }
+          { id: 101, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 190 * min, salida: ahora - 150 * min, duracionSeg: 40 * 60, estado: 'TRASLADO A FOSAS - MECÁNICA' },
+          { id: 102, interno: '314', motivo: 'BOCINA / TEMPERATURA', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 110 * min, salida: ahora - 85 * min, duracionSeg: 25 * 60, estado: 'TRASLADO A ELECTRICIDAD' },
+          { id: 103, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 75 * min, salida: ahora - 55 * min, duracionSeg: 20 * 60, estado: 'TRASLADO A GOMERÍA / FRENOS' }
         ]
       };
     }
 
     function inicializar() {
+      const params = new URLSearchParams(window.location.search);
+      const apiParam = params.get('api');
+      if (apiParam) {
+        webhookUrl = apiParam.trim();
+        localStorage.setItem(CLAVE_WEBHOOK, webhookUrl);
+      } else {
+        webhookUrl = localStorage.getItem(CLAVE_WEBHOOK) || '';
+      }
+
       const uGuardadas = localStorage.getItem(CLAVE_UNIDADES);
       const lGuardados = localStorage.getItem(CLAVE_LOGS);
-      webhookUrl = localStorage.getItem(CLAVE_WEBHOOK) || '';
 
       if (uGuardadas !== null) {
         unidades = JSON.parse(uGuardadas);
         logsMovimientos = lGuardados ? JSON.parse(lGuardados) : [];
-      } else {
+      } else if (!webhookUrl) {
         const demo = generarEjemplos();
         unidades = demo.unidades;
         logsMovimientos = demo.logs;
@@ -232,7 +264,17 @@
 
       actualizarIndicadorNube();
       render();
-      setInterval(render, 15000);
+
+      if (webhookUrl) {
+        cargarDesdeNube(true);
+      }
+
+      setInterval(() => {
+        if (!sincronizando && idArrastrado === null) {
+          render();
+          if (webhookUrl) cargarDesdeNube(false);
+        }
+      }, 20000);
     }
 
     function guardarLocal() {
@@ -240,14 +282,46 @@
       localStorage.setItem(CLAVE_LOGS, JSON.stringify(logsMovimientos));
     }
 
-    function enviarANube(registro) {
+    async function enviarANube(payload) {
       if (!webhookUrl) return;
-      fetch(webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(registro)
-      }).catch(err => console.error('Error enviando a Google Sheets:', err));
+      const ind = document.getElementById('indicador-sync');
+      ind.innerText = '· Guardando en nube...';
+      try {
+        await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+        ind.innerText = `· Sincronizado (${hora})`;
+      } catch (err) {
+        ind.innerText = '· Error de red (guardado local)';
+        console.error(err);
+      }
+    }
+
+    async function cargarDesdeNube(mostrarAviso) {
+      if (!webhookUrl || sincronizando) return;
+      sincronizando = true;
+      const ind = document.getElementById('indicador-sync');
+      if (mostrarAviso) ind.innerText = '· Sincronizando con base compartida...';
+      try {
+        const res = await fetch(webhookUrl);
+        const data = await res.json();
+        if (data && data.ok) {
+          unidades = data.unidades || [];
+          logsMovimientos = data.logs || [];
+          guardarLocal();
+          render();
+          const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+          ind.innerText = `· Conectado (${hora})`;
+        }
+      } catch (err) {
+        if (mostrarAviso) ind.innerText = '· Sin conexión con la nube';
+        console.error(err);
+      } finally {
+        sincronizando = false;
+      }
     }
 
     function formatearDuracion(segundos) {
@@ -263,14 +337,14 @@
 
     function formatearFechaHora(ts) {
       if (!ts) return '-';
-      const d = new Date(ts);
+      const d = new Date(Number(ts));
       return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' +
              d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
     }
 
     function escaparHTML(texto) {
       const div = document.createElement('div');
-      div.innerText = texto;
+      div.innerText = String(texto ?? '');
       return div.innerHTML;
     }
 
@@ -281,7 +355,7 @@
       tablero.innerHTML = '';
 
       const filtradas = unidades.filter(u =>
-        u.interno.toUpperCase().includes(filtro) || u.motivo.toUpperCase().includes(filtro)
+        String(u.interno).toUpperCase().includes(filtro) || String(u.motivo).toUpperCase().includes(filtro)
       );
 
       document.getElementById('total-unidades').innerText = filtradas.length;
@@ -304,12 +378,12 @@
             ${items.map(u => {
               const esEgreso = sec.id === 'LISTO PARA EGRESO';
               const esUrgente = u.prioridad === 'URGENTE';
-              const segSector = Math.max(1, Math.floor((ahora - u.inicioSectorActual) / 1000));
-              const segTotal = Math.max(1, Math.floor((ahora - u.ingresoTaller) / 1000));
+              const segSector = Math.max(1, Math.floor((ahora - Number(u.inicioSectorActual)) / 1000));
+              const segTotal = Math.max(1, Math.floor((ahora - Number(u.ingresoTaller)) / 1000));
               const alertaTiempo = segSector > 14400 ? 'text-red-400' : segSector > 7200 ? 'text-amber-400' : 'text-emerald-400';
 
               return `
-                <div draggable="true" ondragstart="idArrastrado=${u.id}"
+                <div draggable="true" ondragstart="idArrastrado=${u.id}" ondragend="idArrastrado=null"
                      class="bg-[#232a30] hover:bg-[#2a333a] border ${esUrgente ? 'border-red-500/60' : 'border-gray-700'} p-3 rounded-lg cursor-grab active:cursor-grabbing shadow transition">
                   <div class="flex justify-between items-start mb-1">
                     <div class="flex items-center gap-1.5">
@@ -346,60 +420,60 @@
 
     function moverUnidad(id, nuevoSector) {
       if (id === null) return;
-      const unidad = unidades.find(u => u.id === id);
+      const unidad = unidades.find(u => Number(u.id) === Number(id));
       if (unidad && unidad.sector !== nuevoSector) {
         const ahora = Date.now();
-        const duracionSeg = Math.max(1, Math.round((ahora - unidad.inicioSectorActual) / 1000));
+        const duracionSeg = Math.max(1, Math.round((ahora - Number(unidad.inicioSectorActual)) / 1000));
 
         const registro = {
-          id: Date.now(),
+          id: ahora + Math.floor(Math.random() * 100),
           sede: 'TALLER QUILMES',
           interno: unidad.interno,
           motivo: unidad.motivo,
           sector: unidad.sector,
-          entrada: unidad.inicioSectorActual,
+          entrada: Number(unidad.inicioSectorActual),
           salida: ahora,
           duracionSeg: duracionSeg,
           estado: 'TRASLADO A ' + nuevoSector
         };
 
         logsMovimientos.unshift(registro);
-        enviarANube(registro);
-
         unidad.sector = nuevoSector;
         unidad.inicioSectorActual = ahora;
+
         guardarLocal();
         render();
+        enviarANube({ accion: 'mover', unidad, registro });
       }
       idArrastrado = null;
     }
 
     function darSalida(id) {
-      const unidad = unidades.find(u => u.id === id);
+      const unidad = unidades.find(u => Number(u.id) === Number(id));
       if (!unidad) return;
       if (!confirm(`¿Confirmar el egreso de Taller Quilmes del INT. ${unidad.interno}?`)) return;
 
       const ahora = Date.now();
-      const duracionSeg = Math.max(1, Math.round((ahora - unidad.inicioSectorActual) / 1000));
+      const duracionSeg = Math.max(1, Math.round((ahora - Number(unidad.inicioSectorActual)) / 1000));
 
       const registroFinal = {
-        id: Date.now(),
+        id: ahora + Math.floor(Math.random() * 100),
         sede: 'TALLER QUILMES',
         interno: unidad.interno,
         motivo: unidad.motivo,
         sector: unidad.sector,
-        entrada: unidad.inicioSectorActual,
+        entrada: Number(unidad.inicioSectorActual),
         salida: ahora,
         duracionSeg: duracionSeg,
         estado: 'EGRESO DE TALLER'
       };
 
       logsMovimientos.unshift(registroFinal);
-      enviarANube(registroFinal);
+      unidades = unidades.filter(u => Number(u.id) !== Number(id));
 
-      unidades = unidades.filter(u => u.id !== id);
       guardarLocal();
       render();
+      enviarANube({ accion: 'egresar', id: unidad.id, registro: registroFinal });
     }
 
     function abrirEstadisticas() {
@@ -410,9 +484,9 @@
           interno: u.interno,
           motivo: u.motivo,
           sector: u.sector,
-          entrada: u.inicioSectorActual,
+          entrada: Number(u.inicioSectorActual),
           salida: null,
-          duracionSeg: Math.max(1, Math.round((ahora - u.inicioSectorActual) / 1000)),
+          duracionSeg: Math.max(1, Math.round((ahora - Number(u.inicioSectorActual)) / 1000)),
           estado: 'EN CURSO'
         }))
       ];
@@ -421,7 +495,7 @@
       SECTORES.forEach(s => porSector[s.id] = { totalSeg: 0, cantidad: 0, bar: s.bar });
       todosLosTramos.forEach(t => {
         if (!porSector[t.sector]) porSector[t.sector] = { totalSeg: 0, cantidad: 0, bar: 'bg-gray-500' };
-        porSector[t.sector].totalSeg += t.duracionSeg;
+        porSector[t.sector].totalSeg += Number(t.duracionSeg);
         porSector[t.sector].cantidad += 1;
       });
 
@@ -453,8 +527,8 @@
       const porInterno = {};
       todosLosTramos.forEach(t => {
         if (!porInterno[t.interno]) porInterno[t.interno] = { motivo: t.motivo, sectores: {}, totalSeg: 0 };
-        porInterno[t.interno].sectores[t.sector] = (porInterno[t.interno].sectores[t.sector] || 0) + t.duracionSeg;
-        porInterno[t.interno].totalSeg += t.duracionSeg;
+        porInterno[t.interno].sectores[t.sector] = (porInterno[t.interno].sectores[t.sector] || 0) + Number(t.duracionSeg);
+        porInterno[t.interno].totalSeg += Number(t.duracionSeg);
       });
 
       const listaInternos = Object.entries(porInterno).map(([interno, data]) => {
@@ -516,19 +590,19 @@
           interno: u.interno,
           motivo: u.motivo,
           sector: u.sector,
-          entrada: u.inicioSectorActual,
+          entrada: Number(u.inicioSectorActual),
           salida: ahora,
-          duracionSeg: Math.max(1, Math.round((ahora - u.inicioSectorActual) / 1000)),
+          duracionSeg: Math.max(1, Math.round((ahora - Number(u.inicioSectorActual)) / 1000)),
           estado: 'EN CURSO'
         }))
       ];
 
       todos.forEach(t => {
-        const mins = (t.duracionSeg / 60).toFixed(1).replace('.', ',');
+        const mins = (Number(t.duracionSeg) / 60).toFixed(1).replace('.', ',');
         filas.push([
           'TALLER QUILMES',
           t.interno,
-          `"${t.motivo.replace(/"/g, '""')}"`,
+          `"${String(t.motivo).replace(/"/g, '""')}"`,
           t.sector,
           formatearFechaHora(t.entrada),
           formatearFechaHora(t.salida),
@@ -544,6 +618,47 @@
       a.href = url;
       a.download = `Base_Tiempos_Taller_Quilmes_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
+    }
+
+    function exportarBackupJSON() {
+      const paquete = {
+        sede: 'TALLER QUILMES',
+        fechaExportacion: new Date().toISOString(),
+        unidades,
+        logsMovimientos
+      };
+      const blob = new Blob([JSON.stringify(paquete, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Respaldo_Taller_Quilmes_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importarBackupJSON(event) {
+      const archivo = event.target.files[0];
+      if (!archivo) return;
+      const lector = new FileReader();
+      lector.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data.unidades) || !Array.isArray(data.logsMovimientos)) {
+            alert('El archivo seleccionado no es un respaldo válido del tablero.');
+            return;
+          }
+          if (!confirm(`Se cargarán ${data.unidades.length} unidades activas y ${data.logsMovimientos.length} registros históricos. ¿Continuar?`)) return;
+          unidades = data.unidades;
+          logsMovimientos = data.logsMovimientos;
+          guardarLocal();
+          render();
+          abrirEstadisticas();
+          enviarANube({ accion: 'restaurar_todo', unidades, logs: logsMovimientos });
+        } catch (err) {
+          alert('No se pudo leer el archivo de respaldo.');
+        }
+      };
+      lector.readAsText(archivo);
+      event.target.value = '';
     }
 
     function poblarSelectSectores(seleccionado) {
@@ -564,7 +679,7 @@
     }
 
     function abrirModalEditar(id) {
-      const u = unidades.find(x => x.id === id);
+      const u = unidades.find(x => Number(x.id) === Number(id));
       if (!u) return;
       document.getElementById('modal-titulo').innerText = `Editar INT. ${u.interno}`;
       document.getElementById('edit-id').value = u.id;
@@ -593,17 +708,33 @@
         return;
       }
 
+      // Bloqueo de internos duplicados
+      const duplicado = unidades.find(u => String(u.interno) === interno && Number(u.id) !== Number(editId));
+      if (duplicado) {
+        alert(`El INT. ${interno} ya está cargado en el sector "${duplicado.sector}". Movelo de columna o editalo directamente.`);
+        return;
+      }
+
       if (editId) {
-        const u = unidades.find(x => x.id === Number(editId));
+        const u = unidades.find(x => Number(x.id) === Number(editId));
         if (u) {
-          if (u.sector !== sector) moverUnidad(u.id, sector);
+          const cambioSector = u.sector !== sector;
+          // Primero se actualizan los datos de texto y luego se registra el traslado si cambió de sector
           u.interno = interno;
           u.motivo = motivo;
           u.prioridad = prioridad;
+
+          if (cambioSector) {
+            moverUnidad(u.id, sector);
+          } else {
+            guardarLocal();
+            render();
+            enviarANube({ accion: 'editar', unidad: u });
+          }
         }
       } else {
         const ahora = Date.now();
-        unidades.push({
+        const nuevaUnidad = {
           id: ahora,
           interno,
           motivo,
@@ -611,12 +742,14 @@
           prioridad,
           ingresoTaller: ahora,
           inicioSectorActual: ahora
-        });
+        };
+        unidades.push(nuevaUnidad);
+        guardarLocal();
+        render();
+        enviarANube({ accion: 'crear', unidad: nuevaUnidad });
       }
 
-      guardarLocal();
       cerrarModal();
-      render();
     }
 
     function vaciarTablero() {
@@ -624,6 +757,7 @@
       unidades = [];
       guardarLocal();
       render();
+      enviarANube({ accion: 'vaciar_activos' });
     }
 
     function cargarEjemplos() {
@@ -633,6 +767,7 @@
       logsMovimientos = demo.logs;
       guardarLocal();
       render();
+      enviarANube({ accion: 'restaurar_todo', unidades, logs: logsMovimientos });
     }
 
     function limpiarBaseDatos() {
@@ -641,12 +776,33 @@
       guardarLocal();
       abrirEstadisticas();
       render();
+      enviarANube({ accion: 'vaciar_historial' });
     }
 
     function abrirConfigNube() {
       document.getElementById('input-webhook').value = webhookUrl;
+      actualizarLinkCompartible();
       document.getElementById('modal-nube').classList.remove('hidden');
       document.getElementById('modal-nube').classList.add('flex');
+    }
+
+    function actualizarLinkCompartible() {
+      const urlIngresada = document.getElementById('input-webhook').value.trim();
+      const caja = document.getElementById('caja-link-taller');
+      if (urlIngresada.startsWith('http')) {
+        const base = window.location.origin + window.location.pathname;
+        document.getElementById('link-compartible').value = `${base}?api=${encodeURIComponent(urlIngresada)}`;
+        caja.classList.remove('hidden');
+      } else {
+        caja.classList.add('hidden');
+      }
+    }
+
+    function copiarLinkTaller() {
+      const input = document.getElementById('link-compartible');
+      input.select();
+      navigator.clipboard.writeText(input.value);
+      alert('Link copiado. Abrilo en la PC del taller para que quede sincronizada.');
     }
 
     function cerrarConfigNube() {
@@ -659,16 +815,22 @@
       localStorage.setItem(CLAVE_WEBHOOK, webhookUrl);
       actualizarIndicadorNube();
       cerrarConfigNube();
+      if (webhookUrl) {
+        cargarDesdeNube(true);
+      }
     }
 
     function actualizarIndicadorNube() {
       const el = document.getElementById('estado-nube');
+      const btnRefrescar = document.getElementById('btn-refrescar-nube');
       if (webhookUrl) {
-        el.innerText = 'Conectada';
+        el.innerText = 'Sincronizado';
         el.className = 'font-bold text-emerald-400';
+        btnRefrescar.classList.remove('hidden');
       } else {
-        el.innerText = 'Local';
+        el.innerText = 'Solo esta PC';
         el.className = 'font-bold text-gray-400';
+        btnRefrescar.classList.add('hidden');
       }
     }
 
