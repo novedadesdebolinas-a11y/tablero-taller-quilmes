@@ -19,7 +19,7 @@
     <div class="flex items-center gap-3">
       <div class="bg-[#1db954] text-black p-1.5 rounded-lg flex items-center justify-center shadow">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296 0.07 2.572-1.065z" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
       </div>
@@ -57,7 +57,7 @@
     </div>
   </header>
 
-  <!-- Barra Secundaria con Selector de Densidad Visual -->
+  <!-- Barra Secundaria con Selector de Vista y Resumen de Semáforos -->
   <div class="bg-[#161b1f] text-[11px] text-gray-400 px-5 py-1.5 border-b border-gray-800/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
     <div class="flex flex-wrap items-center gap-3">
       <div class="flex items-center gap-1 bg-[#121619] p-0.5 rounded-lg border border-gray-800">
@@ -72,6 +72,25 @@
           Detallada
         </button>
       </div>
+
+      <!-- Contador / Filtro de Semáforos -->
+      <div class="flex items-center gap-1.5 bg-[#121619] px-2 py-0.5 rounded-lg border border-gray-800 text-[10px]">
+        <button onclick="toggleFiltroSemaforo('ROJO')" id="filtro-ROJO" class="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-gray-800 cursor-pointer transition" title="Filtrar unidades en espera">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>
+          <span class="text-red-300 font-bold">Espera: <span id="cnt-rojo">0</span></span>
+        </button>
+        <span class="text-gray-700">|</span>
+        <button onclick="toggleFiltroSemaforo('AMARILLO')" id="filtro-AMARILLO" class="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-gray-800 cursor-pointer transition" title="Filtrar unidades en proceso">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+          <span class="text-amber-300 font-bold">Proceso: <span id="cnt-amarillo">0</span></span>
+        </button>
+        <span class="text-gray-700">|</span>
+        <button onclick="toggleFiltroSemaforo('VERDE')" id="filtro-VERDE" class="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-gray-800 cursor-pointer transition" title="Filtrar unidades terminadas">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+          <span class="text-emerald-300 font-bold">Terminado: <span id="cnt-verde">0</span></span>
+        </button>
+      </div>
+
       <span id="indicador-sync" class="text-[11px] text-emerald-400 font-medium"></span>
     </div>
 
@@ -89,7 +108,7 @@
     </div>
   </div>
 
-  <!-- Tablero Kanban Panorámico (Grilla de 10: Mecánica ocupa 2 columnas + 8 sectores de 1 columna) -->
+  <!-- Tablero Kanban Panorámico -->
   <main class="flex-1 p-2.5 overflow-x-auto lg:overflow-y-hidden flex flex-col">
     <div id="tablero" class="grid grid-cols-10 gap-2 min-w-[1460px] flex-1 lg:h-full lg:min-h-0"></div>
   </main>
@@ -106,10 +125,11 @@
             <input id="input-interno" type="text" placeholder="Ej: 330" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]">
           </div>
           <div>
-            <label class="text-xs text-gray-400 font-semibold">Prioridad</label>
-            <select id="input-prioridad" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]">
-              <option value="NORMAL">Normal</option>
-              <option value="URGENTE">Urgente</option>
+            <label class="text-xs text-gray-400 font-semibold">Semáforo (Estado)</label>
+            <select id="input-semaforo" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]">
+              <option value="ROJO">🔴 En espera (Rojo)</option>
+              <option value="AMARILLO">🟡 En proceso (Amarillo)</option>
+              <option value="VERDE">🟢 Terminado (Verde)</option>
             </select>
           </div>
         </div>
@@ -117,9 +137,18 @@
           <label class="text-xs text-gray-400 font-semibold">Motivo / Falla *</label>
           <input id="input-motivo" type="text" placeholder="Ej: Arranque / Pérdida de aire" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]">
         </div>
-        <div>
-          <label class="text-xs text-gray-400 font-semibold">Sector</label>
-          <select id="input-sector" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]"></select>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-gray-400 font-semibold">Sector</label>
+            <select id="input-sector" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]"></select>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 font-semibold">Prioridad</label>
+            <select id="input-prioridad" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]">
+              <option value="NORMAL">Normal</option>
+              <option value="URGENTE">Urgente</option>
+            </select>
+          </div>
         </div>
       </div>
       <div class="flex justify-end gap-2 mt-6">
@@ -196,7 +225,7 @@
     <div class="bg-[#1a2024] border border-gray-700 p-6 rounded-xl w-full max-w-lg shadow-2xl">
       <h2 class="text-lg font-bold text-white mb-2">Sincronizar con Otra PC (Google Sheets)</h2>
       <p class="text-xs text-gray-400 mb-4">
-        Conectá una planilla de Google Sheets para que la PC que opera el taller y tu computadora compartan los mismos colectivos y tiempos en vivo.
+        Conectá una planilla de Google Sheets para que la PC que opera el taller y tu computadora compartan los mismos colectivos, semáforos y tiempos en vivo.
       </p>
       <label class="text-xs text-gray-300 font-semibold">URL de la Aplicación Web (Google Apps Script)</label>
       <input id="input-webhook" type="url" oninput="actualizarLinkCompartible()" placeholder="https://script.google.com/macros/s/.../exec"
@@ -231,6 +260,24 @@
       { id: 'EGRESO', corto: 'EGRESO', borde: 'border-t-green-400', bar: 'bg-green-400', doble: false }
     ];
 
+    const ESTADOS_SEMAFORO = {
+      ROJO: {
+        texto: 'EN ESPERA',
+        tarjeta: 'bg-[#281e22] hover:bg-[#312429] border-red-500/60 border-l-4 border-l-red-500',
+        badge: 'bg-red-500/20 text-red-300 border border-red-500/40'
+      },
+      AMARILLO: {
+        texto: 'EN PROCESO',
+        tarjeta: 'bg-[#28251c] hover:bg-[#312d22] border-amber-400/60 border-l-4 border-l-amber-400',
+        badge: 'bg-amber-400/20 text-amber-200 border border-amber-400/40'
+      },
+      VERDE: {
+        texto: 'TERMINADO',
+        tarjeta: 'bg-[#1c2822] hover:bg-[#223129] border-emerald-400/60 border-l-4 border-l-emerald-400',
+        badge: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+      }
+    };
+
     const CLAVE_UNIDADES = 'taller_quilmes_unidades_v4';
     const CLAVE_LOGS = 'taller_quilmes_logs_v4';
     const CLAVE_WEBHOOK = 'taller_quilmes_webhook_v4';
@@ -240,6 +287,7 @@
     let logsMovimientos = [];
     let webhookUrl = '';
     let densidad = 'compacta';
+    let filtroSemaforo = null;
     let idArrastrado = null;
     let sincronizando = false;
 
@@ -260,15 +308,50 @@
       return SECTORES.some(x => x.id === convertido) ? convertido : 'INGRESO';
     }
 
+    function normalizarSemaforo(sem) {
+      const val = String(sem || '').trim().toUpperCase();
+      return ['ROJO', 'AMARILLO', 'VERDE'].includes(val) ? val : 'ROJO';
+    }
+
+    // Desempaqueta prioridad y semáforo almacenados juntos para compatibilidad con Google Sheets
+    function hidratarUnidad(u) {
+      let prioRaw = String(u.prioridad || 'NORMAL').toUpperCase();
+      let semaforo = u.semaforo ? normalizarSemaforo(u.semaforo) : 'ROJO';
+      let prioridad = 'NORMAL';
+
+      if (prioRaw.includes('|')) {
+        const partes = prioRaw.split('|');
+        prioridad = partes[0] === 'URGENTE' ? 'URGENTE' : 'NORMAL';
+        semaforo = normalizarSemaforo(partes[1]);
+      } else {
+        prioridad = prioRaw === 'URGENTE' ? 'URGENTE' : 'NORMAL';
+      }
+
+      return {
+        ...u,
+        sector: normalizarSector(u.sector),
+        prioridad,
+        semaforo
+      };
+    }
+
+    // Empaqueta prioridad + semáforo al enviar a Apps Script
+    function prepararUnidadNube(u) {
+      return {
+        ...u,
+        prioridad: `${u.prioridad || 'NORMAL'}|${normalizarSemaforo(u.semaforo)}`
+      };
+    }
+
     function generarEjemplos() {
       const ahora = Date.now();
       const min = 60 * 1000;
       return {
         unidades: [
-          { id: 1, interno: '325', motivo: 'SERVICE PREVENTIVO', sector: 'INGRESO', prioridad: 'NORMAL', ingresoTaller: ahora - 35 * min, inicioSectorActual: ahora - 35 * min },
-          { id: 2, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'MECÁNICA', prioridad: 'URGENTE', ingresoTaller: ahora - 190 * min, inicioSectorActual: ahora - 150 * min },
-          { id: 3, interno: '314', motivo: 'BOCINA / TEMPERATURA', sector: 'ELECTRICIDAD', prioridad: 'NORMAL', ingresoTaller: ahora - 110 * min, inicioSectorActual: ahora - 85 * min },
-          { id: 4, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'GOMERÍA', prioridad: 'NORMAL', ingresoTaller: ahora - 75 * min, inicioSectorActual: ahora - 55 * min }
+          { id: 1, interno: '325', motivo: 'SERVICE PREVENTIVO', sector: 'INGRESO', prioridad: 'NORMAL', semaforo: 'ROJO', ingresoTaller: ahora - 35 * min, inicioSectorActual: ahora - 35 * min },
+          { id: 2, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'MECÁNICA', prioridad: 'URGENTE', semaforo: 'AMARILLO', ingresoTaller: ahora - 190 * min, inicioSectorActual: ahora - 150 * min },
+          { id: 3, interno: '314', motivo: 'BOCINA / TEMPERATURA', sector: 'ELECTRICIDAD', prioridad: 'NORMAL', semaforo: 'AMARILLO', ingresoTaller: ahora - 110 * min, inicioSectorActual: ahora - 85 * min },
+          { id: 4, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'GOMERÍA', prioridad: 'NORMAL', semaforo: 'VERDE', ingresoTaller: ahora - 75 * min, inicioSectorActual: ahora - 55 * min }
         ],
         logs: [
           { id: 101, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'INGRESO', entrada: ahora - 190 * min, salida: ahora - 150 * min, duracionSeg: 40 * 60, estado: 'TRASLADO A MECÁNICA' },
@@ -295,7 +378,7 @@
       const lGuardados = localStorage.getItem(CLAVE_LOGS);
 
       if (uGuardadas !== null) {
-        unidades = JSON.parse(uGuardadas).map(u => ({ ...u, sector: normalizarSector(u.sector) }));
+        unidades = JSON.parse(uGuardadas).map(hidratarUnidad);
         logsMovimientos = lGuardados ? JSON.parse(lGuardados) : [];
       } else if (!webhookUrl) {
         const demo = generarEjemplos();
@@ -338,6 +421,20 @@
       });
     }
 
+    function toggleFiltroSemaforo(color) {
+      filtroSemaforo = (filtroSemaforo === color) ? null : color;
+      ['ROJO', 'AMARILLO', 'VERDE'].forEach(c => {
+        const el = document.getElementById('filtro-' + c);
+        if (!el) return;
+        if (filtroSemaforo === c) {
+          el.classList.add('bg-gray-800', 'ring-1', 'ring-gray-500');
+        } else {
+          el.classList.remove('bg-gray-800', 'ring-1', 'ring-gray-500');
+        }
+      });
+      render();
+    }
+
     function guardarLocal() {
       localStorage.setItem(CLAVE_UNIDADES, JSON.stringify(unidades));
       localStorage.setItem(CLAVE_LOGS, JSON.stringify(logsMovimientos));
@@ -370,7 +467,7 @@
         const res = await fetch(webhookUrl);
         const data = await res.json();
         if (data && data.ok) {
-          unidades = (data.unidades || []).map(u => ({ ...u, sector: normalizarSector(u.sector) }));
+          unidades = (data.unidades || []).map(hidratarUnidad);
           logsMovimientos = data.logs || [];
           guardarLocal();
           render();
@@ -383,6 +480,33 @@
       } finally {
         sincronizando = false;
       }
+    }
+
+    function cambiarSemaforo(id, nuevoColor) {
+      const u = unidades.find(x => Number(x.id) === Number(id));
+      if (!u) return;
+      const colorValido = normalizarSemaforo(nuevoColor);
+      if (u.semaforo === colorValido) return;
+
+      u.semaforo = colorValido;
+      guardarLocal();
+      render();
+      enviarANube({ accion: 'editar', unidad: prepararUnidadNube(u) });
+    }
+
+    function renderizarControlesSemaforo(u, mini) {
+      const actual = normalizarSemaforo(u.semaforo);
+      const tam = mini ? 'w-2.5 h-2.5' : 'w-3 h-3';
+      return `
+        <div class="inline-flex items-center gap-1 bg-black/50 px-1.5 py-0.5 rounded-full border border-gray-700/80" onclick="event.stopPropagation()">
+          <button type="button" onclick="cambiarSemaforo(${u.id}, 'ROJO')" title="Rojo: En espera"
+                  class="${tam} rounded-full cursor-pointer transition ${actual === 'ROJO' ? 'bg-red-500 ring-2 ring-red-300 scale-110' : 'bg-red-950 hover:bg-red-600 opacity-50 hover:opacity-100'}"></button>
+          <button type="button" onclick="cambiarSemaforo(${u.id}, 'AMARILLO')" title="Amarillo: En proceso"
+                  class="${tam} rounded-full cursor-pointer transition ${actual === 'AMARILLO' ? 'bg-amber-400 ring-2 ring-amber-200 scale-110' : 'bg-amber-950 hover:bg-amber-400 opacity-50 hover:opacity-100'}"></button>
+          <button type="button" onclick="cambiarSemaforo(${u.id}, 'VERDE')" title="Verde: Terminado"
+                  class="${tam} rounded-full cursor-pointer transition ${actual === 'VERDE' ? 'bg-emerald-400 ring-2 ring-emerald-200 scale-110' : 'bg-emerald-950 hover:bg-emerald-400 opacity-50 hover:opacity-100'}"></button>
+        </div>
+      `;
     }
 
     function formatearDuracion(segundos) {
@@ -412,83 +536,99 @@
     function renderizarTarjeta(u, sec, ahora) {
       const esEgreso = sec.id === 'EGRESO';
       const esUrgente = u.prioridad === 'URGENTE';
+      const semInfo = ESTADOS_SEMAFORO[normalizarSemaforo(u.semaforo)];
       const segSector = Math.max(1, Math.floor((ahora - Number(u.inicioSectorActual)) / 1000));
       const segTotal = Math.max(1, Math.floor((ahora - Number(u.ingresoTaller)) / 1000));
-      const alertaTiempo = segSector > 14400 ? 'text-red-400' : segSector > 7200 ? 'text-amber-400' : 'text-emerald-400';
+      const alertaTiempo = segSector > 14400 ? 'text-red-300' : segSector > 7200 ? 'text-amber-300' : 'text-gray-300';
 
+      // VISTA 1: TV / ULTRA COMPACTO
       if (densidad === 'ultra') {
         return `
           <div draggable="true" ondragstart="idArrastrado=${u.id}" ondragend="idArrastrado=null"
                onclick="abrirModalEditar(${u.id})"
-               title="INT. ${escaparHTML(u.interno)} - ${escaparHTML(u.motivo)} | Sector: ${formatearDuracion(segSector)} | Total: ${formatearDuracion(segTotal)} (Clic para editar o arrastrá para mover)"
-               class="bg-[#232a30] hover:bg-[#2d363e] border ${esUrgente ? 'border-red-500/80' : 'border-gray-700/80'} px-2 py-1 rounded cursor-grab active:cursor-grabbing transition flex items-center justify-between gap-1.5">
+               title="INT. ${escaparHTML(u.interno)} (${semInfo.texto}) - ${escaparHTML(u.motivo)} | Sector: ${formatearDuracion(segSector)}"
+               class="${semInfo.tarjeta} border px-2 py-1 rounded cursor-grab active:cursor-grabbing transition flex items-center justify-between gap-1.5">
             <div class="flex items-center gap-1.5 min-w-0">
-              ${esUrgente ? '<span class="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0"></span>' : ''}
+              ${renderizarControlesSemaforo(u, true)}
               <span class="font-extrabold text-white text-xs shrink-0">${escaparHTML(u.interno)}</span>
-              <span class="text-[10px] text-gray-300 truncate">${escaparHTML(u.motivo)}</span>
+              ${esUrgente ? '<span class="text-[8px] bg-red-600 text-white px-1 rounded font-black shrink-0">!</span>' : ''}
+              <span class="text-[10px] text-gray-200 truncate">${escaparHTML(u.motivo)}</span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <span class="${alertaTiempo} text-[9px] font-bold">${formatearDuracion(segSector)}</span>
-              <button onclick="event.stopPropagation(); darSalida(${u.id})" class="text-[9px] bg-gray-700/80 hover:bg-emerald-500/30 hover:text-emerald-300 text-gray-300 px-1 rounded font-bold cursor-pointer" title="Dar salida">✓</button>
+              <button onclick="event.stopPropagation(); darSalida(${u.id})" class="text-[9px] bg-black/40 hover:bg-emerald-500/40 hover:text-emerald-200 text-gray-200 px-1 rounded font-bold cursor-pointer" title="Dar salida">✓</button>
             </div>
           </div>
         `;
       }
 
+      // VISTA 2: DETALLADA
       if (densidad === 'detallada') {
         return `
           <div draggable="true" ondragstart="idArrastrado=${u.id}" ondragend="idArrastrado=null"
-               class="bg-[#232a30] hover:bg-[#2a333a] border ${esUrgente ? 'border-red-500/60' : 'border-gray-700'} p-2.5 rounded-lg cursor-grab active:cursor-grabbing shadow transition">
-            <div class="flex justify-between items-start mb-1">
+               class="${semInfo.tarjeta} border p-2.5 rounded-lg cursor-grab active:cursor-grabbing shadow transition">
+            <div class="flex justify-between items-center mb-1.5">
               <div class="flex items-center gap-1.5">
                 <span class="font-extrabold text-white text-sm">INT. ${escaparHTML(u.interno)}</span>
-                ${esUrgente ? '<span class="text-[9px] bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded font-bold">URGENTE</span>' : ''}
+                ${esUrgente ? '<span class="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded font-bold">URGENTE</span>' : ''}
               </div>
               <div class="flex items-center gap-1">
-                <button onclick="abrirModalEditar(${u.id})" class="text-gray-400 hover:text-white text-xs px-1 rounded hover:bg-gray-700 cursor-pointer" title="Editar">✎</button>
-                <button onclick="darSalida(${u.id})" class="text-[10px] ${esEgreso ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40' : 'bg-gray-700/70 text-gray-300 hover:bg-red-500/30 hover:text-red-300'} px-1.5 py-0.5 rounded font-bold cursor-pointer">
+                <button onclick="abrirModalEditar(${u.id})" class="text-gray-300 hover:text-white text-xs px-1 rounded hover:bg-black/30 cursor-pointer" title="Editar">✎</button>
+                <button onclick="darSalida(${u.id})" class="text-[10px] ${esEgreso ? 'bg-emerald-500/30 text-emerald-200 hover:bg-emerald-500/50' : 'bg-black/40 text-gray-200 hover:bg-red-500/40'} px-1.5 py-0.5 rounded font-bold cursor-pointer">
                   ${esEgreso ? '✓ Egresar' : 'Salida'}
                 </button>
               </div>
             </div>
-            <p class="text-xs text-gray-200 font-medium mb-2">${escaparHTML(u.motivo)}</p>
-            <div class="bg-[#161b1f] rounded px-2 py-1 mb-2 flex justify-between items-center text-[10px] border border-gray-800">
+
+            <div class="flex items-center justify-between gap-2 mb-2">
+              ${renderizarControlesSemaforo(u, false)}
+              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded ${semInfo.badge}">${semInfo.texto}</span>
+            </div>
+
+            <p class="text-xs text-gray-100 font-medium mb-2">${escaparHTML(u.motivo)}</p>
+            <div class="bg-black/35 rounded px-2 py-1 mb-2 flex justify-between items-center text-[10px] border border-white/5">
               <span class="${alertaTiempo} font-bold">⏱ ${formatearDuracion(segSector)}</span>
               <span class="text-gray-400">Tot: ${formatearDuracion(segTotal)}</span>
             </div>
             <select onchange="moverUnidad(${u.id}, this.value)"
-                    class="w-full bg-[#161b1f] text-[10px] text-gray-300 border border-gray-700 rounded px-1.5 py-1 focus:outline-none focus:border-[#1db954] cursor-pointer">
+                    class="w-full bg-[#121619] text-[10px] text-gray-200 border border-gray-700 rounded px-1.5 py-1 focus:outline-none focus:border-[#1db954] cursor-pointer">
               ${SECTORES.map(opt => `<option value="${opt.id}" ${opt.id === sec.id ? 'selected' : ''}>${opt.id}</option>`).join('')}
             </select>
           </div>
         `;
       }
 
+      // VISTA 3 (POR DEFECTO): COMPACTA CON SEMÁFORO INTERACTIVO
       return `
         <div draggable="true" ondragstart="idArrastrado=${u.id}" ondragend="idArrastrado=null"
-             class="bg-[#232a30] hover:bg-[#2a333a] border ${esUrgente ? 'border-red-500/70' : 'border-gray-700/90'} p-2 rounded-md cursor-grab active:cursor-grabbing shadow-sm transition">
-          <div class="flex justify-between items-center gap-1 mb-0.5">
-            <div class="flex items-center gap-1 min-w-0">
+             class="${semInfo.tarjeta} border p-2 rounded-md cursor-grab active:cursor-grabbing shadow-sm transition">
+          <div class="flex justify-between items-center gap-1 mb-1">
+            <div class="flex items-center gap-1.5 min-w-0">
               <span class="font-extrabold text-white text-xs">INT. ${escaparHTML(u.interno)}</span>
-              ${esUrgente ? '<span class="text-[8px] bg-red-500/25 text-red-400 px-1 rounded font-bold">URG</span>' : ''}
+              ${esUrgente ? '<span class="text-[8px] bg-red-600 text-white px-1 rounded font-bold">URG</span>' : ''}
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <span class="${alertaTiempo} text-[10px] font-bold" title="Tiempo en sector / Total en taller">⏱ ${formatearDuracion(segSector)}</span>
-              <button onclick="abrirModalEditar(${u.id})" class="text-gray-400 hover:text-white text-[11px] px-1 rounded hover:bg-gray-700 cursor-pointer" title="Editar falla o prioridad">✎</button>
-              <button onclick="darSalida(${u.id})" class="text-[9px] ${esEgreso ? 'bg-emerald-500/25 text-emerald-300 hover:bg-emerald-500/40' : 'bg-gray-700/80 text-gray-300 hover:bg-red-500/30 hover:text-red-300'} px-1.5 py-0.5 rounded font-bold cursor-pointer" title="Confirmar salida de taller">
+              ${renderizarControlesSemaforo(u, true)}
+              <button onclick="abrirModalEditar(${u.id})" class="text-gray-300 hover:text-white text-[11px] px-1 rounded hover:bg-black/30 cursor-pointer" title="Editar falla o estado">✎</button>
+              <button onclick="darSalida(${u.id})" class="text-[9px] ${esEgreso ? 'bg-emerald-500/30 text-emerald-200 hover:bg-emerald-500/50' : 'bg-black/40 text-gray-200 hover:bg-red-500/40'} px-1.5 py-0.5 rounded font-bold cursor-pointer" title="Confirmar salida de taller">
                 ${esEgreso ? '✓ Salir' : 'Salida'}
               </button>
             </div>
           </div>
 
-          <p class="text-[11px] text-gray-200 font-medium truncate mb-1.5" title="${escaparHTML(u.motivo)}">${escaparHTML(u.motivo)}</p>
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="text-[8px] font-extrabold px-1.5 py-0.2 rounded ${semInfo.badge}">${semInfo.texto}</span>
+            <span class="${alertaTiempo} text-[10px] font-bold" title="Tiempo en este sector">⏱ ${formatearDuracion(segSector)}</span>
+          </div>
+
+          <p class="text-[11px] text-gray-100 font-medium truncate mb-1.5" title="${escaparHTML(u.motivo)}">${escaparHTML(u.motivo)}</p>
 
           <div class="flex items-center gap-1">
             <select onchange="moverUnidad(${u.id}, this.value)"
-                    class="flex-1 min-w-0 bg-[#161b1f] text-[10px] text-gray-300 border border-gray-700/90 rounded px-1.5 py-0.5 focus:outline-none focus:border-[#1db954] cursor-pointer">
+                    class="flex-1 min-w-0 bg-[#121619] text-[10px] text-gray-200 border border-gray-700/90 rounded px-1.5 py-0.5 focus:outline-none focus:border-[#1db954] cursor-pointer">
               ${SECTORES.map(opt => `<option value="${opt.id}" ${opt.id === sec.id ? 'selected' : ''}>${opt.corto}</option>`).join('')}
             </select>
-            <span class="text-[9px] text-gray-500 shrink-0" title="Tiempo total desde ingreso">Tot ${formatearDuracion(segTotal)}</span>
+            <span class="text-[9px] text-gray-400 shrink-0" title="Tiempo total desde ingreso">Tot ${formatearDuracion(segTotal)}</span>
           </div>
         </div>
       `;
@@ -500,9 +640,16 @@
       const ahora = Date.now();
       tablero.innerHTML = '';
 
-      const filtradas = unidades.filter(u =>
-        String(u.interno).toUpperCase().includes(filtro) || String(u.motivo).toUpperCase().includes(filtro)
-      );
+      // Contadores por semáforo sobre el total en taller
+      document.getElementById('cnt-rojo').innerText = unidades.filter(u => normalizarSemaforo(u.semaforo) === 'ROJO').length;
+      document.getElementById('cnt-amarillo').innerText = unidades.filter(u => normalizarSemaforo(u.semaforo) === 'AMARILLO').length;
+      document.getElementById('cnt-verde').innerText = unidades.filter(u => normalizarSemaforo(u.semaforo) === 'VERDE').length;
+
+      const filtradas = unidades.filter(u => {
+        const coincideTexto = String(u.interno).toUpperCase().includes(filtro) || String(u.motivo).toUpperCase().includes(filtro);
+        const coincideSemaforo = !filtroSemaforo || normalizarSemaforo(u.semaforo) === filtroSemaforo;
+        return coincideTexto && coincideSemaforo;
+      });
 
       document.getElementById('total-unidades').innerText = filtradas.length;
       document.getElementById('total-registros').innerText = `${logsMovimientos.length + unidades.length} registros`;
@@ -538,6 +685,7 @@
       if (unidad && unidad.sector !== nuevoSector) {
         const ahora = Date.now();
         const duracionSeg = Math.max(1, Math.round((ahora - Number(unidad.inicioSectorActual)) / 1000));
+        const semAnterior = ESTADOS_SEMAFORO[normalizarSemaforo(unidad.semaforo)]?.texto || 'EN ESPERA';
 
         const registro = {
           id: ahora + Math.floor(Math.random() * 100),
@@ -548,16 +696,20 @@
           entrada: Number(unidad.inicioSectorActual),
           salida: ahora,
           duracionSeg: duracionSeg,
-          estado: 'TRASLADO A ' + nuevoSector
+          estado: `TRASLADO A ${nuevoSector} (${semAnterior})`
         };
 
         logsMovimientos.unshift(registro);
         unidad.sector = nuevoSector;
         unidad.inicioSectorActual = ahora;
+        // Al entrar a EGRESO pasa a VERDE (Terminado); en cualquier otro sector arranca ROJO (En espera)
+        unidad.semaforo = (nuevoSector === 'EGRESO') ? 'VERDE' : 'ROJO';
 
+        const uNube = prepararUnidadNube(unidad);
         guardarLocal();
         render();
-        enviarANube({ accion: 'mover', unidad, registro });
+        enviarANube({ accion: 'mover', unidad: uNube, registro });
+        enviarANube({ accion: 'editar', unidad: uNube });
       }
       idArrastrado = null;
     }
@@ -601,7 +753,7 @@
           entrada: Number(u.inicioSectorActual),
           salida: null,
           duracionSeg: Math.max(1, Math.round((ahora - Number(u.inicioSectorActual)) / 1000)),
-          estado: 'EN CURSO'
+          estado: `EN CURSO (${ESTADOS_SEMAFORO[normalizarSemaforo(u.semaforo)].texto})`
         }))
       ];
 
@@ -707,7 +859,7 @@
           entrada: Number(u.inicioSectorActual),
           salida: ahora,
           duracionSeg: Math.max(1, Math.round((ahora - Number(u.inicioSectorActual)) / 1000)),
-          estado: 'EN CURSO'
+          estado: `EN CURSO (${ESTADOS_SEMAFORO[normalizarSemaforo(u.semaforo)].texto})`
         }))
       ];
 
@@ -761,12 +913,12 @@
             return;
           }
           if (!confirm(`Se cargarán ${data.unidades.length} unidades activas y ${data.logsMovimientos.length} registros históricos. ¿Continuar?`)) return;
-          unidades = data.unidades.map(u => ({ ...u, sector: normalizarSector(u.sector) }));
+          unidades = data.unidades.map(hidratarUnidad);
           logsMovimientos = data.logsMovimientos;
           guardarLocal();
           render();
           abrirEstadisticas();
-          enviarANube({ accion: 'restaurar_todo', unidades, logs: logsMovimientos });
+          enviarANube({ accion: 'restaurar_todo', unidades: unidades.map(prepararUnidadNube), logs: logsMovimientos });
         } catch (err) {
           alert('No se pudo leer el archivo de respaldo.');
         }
@@ -786,6 +938,7 @@
       document.getElementById('input-interno').value = '';
       document.getElementById('input-motivo').value = '';
       document.getElementById('input-prioridad').value = 'NORMAL';
+      document.getElementById('input-semaforo').value = 'ROJO';
       poblarSelectSectores('INGRESO');
       document.getElementById('modal-unidad').classList.remove('hidden');
       document.getElementById('modal-unidad').classList.add('flex');
@@ -800,6 +953,7 @@
       document.getElementById('input-interno').value = u.interno;
       document.getElementById('input-motivo').value = u.motivo;
       document.getElementById('input-prioridad').value = u.prioridad || 'NORMAL';
+      document.getElementById('input-semaforo').value = normalizarSemaforo(u.semaforo);
       poblarSelectSectores(u.sector);
       document.getElementById('modal-unidad').classList.remove('hidden');
       document.getElementById('modal-unidad').classList.add('flex');
@@ -816,6 +970,7 @@
       const motivo = document.getElementById('input-motivo').value.trim().toUpperCase();
       const sector = document.getElementById('input-sector').value;
       const prioridad = document.getElementById('input-prioridad').value;
+      const semaforo = normalizarSemaforo(document.getElementById('input-semaforo').value);
 
       if (!interno || !motivo) {
         alert('Completá el número de interno y el motivo.');
@@ -835,13 +990,14 @@
           u.interno = interno;
           u.motivo = motivo;
           u.prioridad = prioridad;
+          u.semaforo = semaforo;
 
           if (cambioSector) {
             moverUnidad(u.id, sector);
           } else {
             guardarLocal();
             render();
-            enviarANube({ accion: 'editar', unidad: u });
+            enviarANube({ accion: 'editar', unidad: prepararUnidadNube(u) });
           }
         }
       } else {
@@ -852,13 +1008,14 @@
           motivo,
           sector,
           prioridad,
+          semaforo,
           ingresoTaller: ahora,
           inicioSectorActual: ahora
         };
         unidades.push(nuevaUnidad);
         guardarLocal();
         render();
-        enviarANube({ accion: 'crear', unidad: nuevaUnidad });
+        enviarANube({ accion: 'crear', unidad: prepararUnidadNube(nuevaUnidad) });
       }
 
       cerrarModal();
@@ -873,13 +1030,13 @@
     }
 
     function cargarEjemplos() {
-      if (!confirm('¿Restaurar los 4 internos de ejemplo (312, 314, 318, 325) con tiempos de prueba?')) return;
+      if (!confirm('¿Restaurar los 4 internos de ejemplo (312, 314, 318, 325) con semáforos y tiempos de prueba?')) return;
       const demo = generarEjemplos();
       unidades = demo.unidades;
       logsMovimientos = demo.logs;
       guardarLocal();
       render();
-      enviarANube({ accion: 'restaurar_todo', unidades, logs: logsMovimientos });
+      enviarANube({ accion: 'restaurar_todo', unidades: unidades.map(prepararUnidadNube), logs: logsMovimientos });
     }
 
     function limpiarBaseDatos() {
