@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tablero de Control - Taller Quilmes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#121619] text-gray-100 font-sans min-h-screen flex flex-col">
+
+  <!-- Barra Superior -->
+  <header class="bg-[#1a2024] border-b border-gray-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="bg-[#1db954] text-black p-2 rounded-lg flex items-center justify-center shadow">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </div>
+      <div>
+        <p class="text-[10px] tracking-widest text-[#1db954] font-bold uppercase">Mantenimiento de Flota · Depósito Quilmes</p>
+        <h1 class="text-lg font-bold tracking-wide text-white">TABLERO DE CONTROL - TALLER QUILMES</h1>
+      </div>
+    </div>
+
+    <!-- Buscador, Contadores y Acciones -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <input id="buscador" oninput="render()" type="text" placeholder="Buscar interno o falla..."
+             class="bg-[#121619] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white w-48 focus:outline-none focus:border-[#1db954]">
+      
+      <div class="bg-[#121619] px-3.5 py-1.5 rounded-lg border border-gray-800 text-center">
+        <span class="text-gray-400 block text-[10px] uppercase">En Taller</span>
+        <span id="total-unidades" class="text-xl font-bold text-[#1db954]">0</span>
+      </div>
+
+      <button onclick="abrirEstadisticas()" class="bg-[#121619] hover:bg-gray-800 px-3.5 py-2 rounded-lg border border-gray-700 text-left cursor-pointer transition flex items-center gap-2">
+        <span class="text-lg">📊</span>
+        <div>
+          <span class="text-white block text-xs font-bold">Tiempos y Base</span>
+          <span id="total-registros" class="text-gray-400 block text-[10px]">0 registros</span>
+        </div>
+      </button>
+
+      <button onclick="abrirConfigNube()" class="bg-[#121619] hover:bg-gray-800 px-3 py-2 rounded-lg border border-gray-700 text-xs text-gray-300 cursor-pointer transition" title="Conectar respaldo en Google Sheets">
+        ☁ Base Nube: <span id="estado-nube" class="font-bold text-gray-400">Local</span>
+      </button>
+
+      <button onclick="abrirModalNueva()" class="bg-[#1db954] hover:bg-[#18a349] text-black font-bold px-4 py-2.5 rounded-lg transition cursor-pointer shadow">
+        + Ingresar Unidad
+      </button>
+    </div>
+  </header>
+
+  <!-- Barra Secundaria -->
+  <div class="bg-[#161b1f] text-xs text-gray-400 px-6 py-2 border-b border-gray-800/80 flex flex-wrap items-center justify-between gap-2">
+    <span>Cronómetro activo por sector · Cada traslado registra fecha, hora y permanencia</span>
+    <div class="flex items-center gap-3">
+      <button onclick="cargarEjemplos()" class="text-gray-400 hover:text-white underline cursor-pointer">
+        Restaurar ejemplos (312, 314, 318, 325)
+      </button>
+      <span>·</span>
+      <button onclick="vaciarTablero()" class="text-red-400 hover:text-red-300 underline cursor-pointer">
+        Vaciar tablero (empezar de cero)
+      </button>
+    </div>
+  </div>
+
+  <!-- Tablero Kanban -->
+  <main class="flex-1 p-4 overflow-x-auto">
+    <div id="tablero" class="grid grid-cols-7 gap-3 min-w-[1360px] h-full"></div>
+  </main>
+
+  <!-- Modal Ingresar / Editar Unidad -->
+  <div id="modal-unidad" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+    <div class="bg-[#1a2024] border border-gray-700 p-6 rounded-xl w-full max-w-md shadow-2xl">
+      <h2 id="modal-titulo" class="text-lg font-bold mb-4 text-white">Ingresar Unidad - Taller Quilmes</h2>
+      <input type="hidden" id="edit-id">
+      <div class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-gray-400 font-semibold">N° de Interno *</label>
+            <input id="input-interno" type="text" placeholder="Ej: 330" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]">
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 font-semibold">Prioridad</label>
+            <select id="input-prioridad" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]">
+              <option value="NORMAL">Normal</option>
+              <option value="URGENTE">Urgente</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-gray-400 font-semibold">Motivo / Falla *</label>
+          <input id="input-motivo" type="text" placeholder="Ej: Arranque / Pérdida de aire" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]">
+        </div>
+        <div>
+          <label class="text-xs text-gray-400 font-semibold">Sector Inicial</label>
+          <select id="input-sector" class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-white focus:outline-none focus:border-[#1db954]"></select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="cerrarModal()" class="px-4 py-2 text-gray-400 hover:text-white cursor-pointer">Cancelar</button>
+        <button onclick="guardarUnidad()" class="bg-[#1db954] hover:bg-[#18a349] text-black font-bold px-5 py-2 rounded-lg cursor-pointer">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Estadísticas de Tiempo y Base de Datos -->
+  <div id="modal-stats" class="fixed inset-0 bg-black/85 hidden items-center justify-center z-50 p-4">
+    <div class="bg-[#1a2024] border border-gray-700 p-6 rounded-xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-gray-800">
+        <div>
+          <h2 class="text-lg font-bold text-white">Tiempos por Sector y Base de Movimientos - Taller Quilmes</h2>
+          <p class="text-xs text-gray-400">Incluye movimientos cerrados + tiempo en curso de unidades actualmente en taller</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportarCSV()" class="bg-[#1db954] hover:bg-[#18a349] text-black font-bold px-3.5 py-2 rounded-lg text-xs cursor-pointer">
+            ⬇ Exportar Excel (CSV)
+          </button>
+          <button onclick="limpiarBaseDatos()" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-3 py-2 rounded-lg text-xs cursor-pointer">
+            Borrar historial
+          </button>
+          <button onclick="cerrarEstadisticas()" class="text-gray-400 hover:text-white text-2xl px-2 cursor-pointer">&times;</button>
+        </div>
+      </div>
+
+      <div class="overflow-y-auto flex-1 space-y-6 py-4 pr-1">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-[#121619] border border-gray-800 rounded-xl p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Tiempo Total Acumulado por Sector</h3>
+            <div id="ranking-sectores" class="space-y-3"></div>
+          </div>
+
+          <div class="bg-[#121619] border border-gray-800 rounded-xl p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Sector con Mayor Permanencia por Interno</h3>
+            <div id="ranking-internos" class="space-y-2 max-h-64 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <div class="bg-[#121619] border border-gray-800 rounded-xl p-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">Registro Cronológico de Movimientos</h3>
+          <div class="overflow-x-auto max-h-64">
+            <table class="w-full text-left text-xs">
+              <thead class="text-gray-400 border-b border-gray-800 uppercase text-[10px]">
+                <tr>
+                  <th class="py-2 px-2">Interno</th>
+                  <th class="py-2 px-2">Motivo</th>
+                  <th class="py-2 px-2">Sector</th>
+                  <th class="py-2 px-2">Entrada</th>
+                  <th class="py-2 px-2">Salida</th>
+                  <th class="py-2 px-2">Permanencia</th>
+                  <th class="py-2 px-2">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-movimientos" class="divide-y divide-gray-800/60"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Configuración Base en la Nube -->
+  <div id="modal-nube" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-4">
+    <div class="bg-[#1a2024] border border-gray-700 p-6 rounded-xl w-full max-w-lg shadow-2xl">
+      <h2 class="text-lg font-bold text-white mb-2">Conectar Base de Datos en Google Sheets</h2>
+      <p class="text-xs text-gray-400 mb-4">
+        Opcional: Pegá la URL de una Aplicación Web de Google Apps Script (<code class="text-emerald-400">doPost</code>) para guardar una copia automática de cada movimiento en Google Sheets además del almacenamiento local.
+      </p>
+      <label class="text-xs text-gray-300 font-semibold">URL del Webhook (Google Apps Script)</label>
+      <input id="input-webhook" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+             class="w-full bg-[#121619] border border-gray-700 rounded-lg p-2.5 mt-1 text-xs text-white focus:outline-none focus:border-[#1db954]">
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="cerrarConfigNube()" class="px-4 py-2 text-gray-400 hover:text-white text-xs cursor-pointer">Cancelar</button>
+        <button onclick="guardarConfigNube()" class="bg-[#1db954] text-black font-bold px-4 py-2 rounded-lg text-xs cursor-pointer">Guardar Conexión</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SECTORES = [
+      { id: 'INGRESO / DIAGNÓSTICO', borde: 'border-t-emerald-500', bar: 'bg-emerald-500' },
+      { id: 'FOSAS - MECÁNICA', borde: 'border-t-amber-500', bar: 'bg-amber-500' },
+      { id: 'ELECTRICIDAD', borde: 'border-t-blue-500', bar: 'bg-blue-500' },
+      { id: 'CHAPA Y PINTURA', borde: 'border-t-purple-500', bar: 'bg-purple-500' },
+      { id: 'GOMERÍA / FRENOS', borde: 'border-t-cyan-500', bar: 'bg-cyan-500' },
+      { id: 'ESPERA DE REPUESTOS', borde: 'border-t-yellow-400', bar: 'bg-yellow-400' },
+      { id: 'LISTO PARA EGRESO', borde: 'border-t-green-400', bar: 'bg-green-400' }
+    ];
+
+    const CLAVE_UNIDADES = 'taller_quilmes_unidades_v3';
+    const CLAVE_LOGS = 'taller_quilmes_logs_v3';
+    const CLAVE_WEBHOOK = 'taller_quilmes_webhook_v3';
+
+    let unidades = [];
+    let logsMovimientos = [];
+    let webhookUrl = '';
+    let idArrastrado = null;
+
+    function generarEjemplos() {
+      const ahora = Date.now();
+      const min = 60 * 1000;
+      return {
+        unidades: [
+          { id: 1, interno: '325', motivo: 'SERVICE PREVENTIVO', sector: 'INGRESO / DIAGNÓSTICO', prioridad: 'NORMAL', ingresoTaller: ahora - 35 * min, inicioSectorActual: ahora - 35 * min },
+          { id: 2, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'FOSAS - MECÁNICA', prioridad: 'URGENTE', ingresoTaller: ahora - 190 * min, inicioSectorActual: ahora - 150 * min },
+          { id: 3, interno: '314', motivo: 'BOCINA / TEMPERATURA', sector: 'ELECTRICIDAD', prioridad: 'NORMAL', ingresoTaller: ahora - 110 * min, inicioSectorActual: ahora - 85 * min },
+          { id: 4, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'GOMERÍA / FRENOS', prioridad: 'NORMAL', ingresoTaller: ahora - 75 * min, inicioSectorActual: ahora - 55 * min }
+        ],
+        logs: [
+          { id: 101, interno: '312', motivo: 'JUNTA TAPA CILINDRO', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 190 * min, salida: ahora - 150 * min, duracionSeg: 40 * 60, estado: 'COMPLETADO' },
+          { id: 102, interno: '314', motivo: 'BOCINA / TEMPERATURA', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 110 * min, salida: ahora - 85 * min, duracionSeg: 25 * 60, estado: 'COMPLETADO' },
+          { id: 103, interno: '318', motivo: 'REVISIÓN DE FRENOS', sector: 'INGRESO / DIAGNÓSTICO', entrada: ahora - 75 * min, salida: ahora - 55 * min, duracionSeg: 20 * 60, estado: 'COMPLETADO' }
+        ]
+      };
+    }
+
+    function inicializar() {
+      const uGuardadas = localStorage.getItem(CLAVE_UNIDADES);
+      const lGuardados = localStorage.getItem(CLAVE_LOGS);
+      webhookUrl = localStorage.getItem(CLAVE_WEBHOOK) || '';
+
+      if (uGuardadas !== null) {
+        unidades = JSON.parse(uGuardadas);
+        logsMovimientos = lGuardados ? JSON.parse(lGuardados) : [];
+      } else {
+        const demo = generarEjemplos();
+        unidades = demo.unidades;
+        logsMovimientos = demo.logs;
+        guardarLocal();
+      }
+
+      actualizarIndicadorNube();
+      render();
+      setInterval(render, 15000);
+    }
+
+    function guardarLocal() {
+      localStorage.setItem(CLAVE_UNIDADES, JSON.stringify(unidades));
+      localStorage.setItem(CLAVE_LOGS, JSON.stringify(logsMovimientos));
+    }
+
+    function enviarANube(registro) {
+      if (!webhookUrl) return;
+      fetch(webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(registro)
+      }).catch(err => console.error('Error enviando a Google Sheets:', err));
+    }
+
+    function formatearDuracion(segundos) {
+      if (segundos < 60) return `${segundos}s`;
+      const minsTotal = Math.floor(segundos / 60);
+      const dias = Math.floor(minsTotal / 1440);
+      const horas = Math.floor((minsTotal % 1440) / 60);
+      const mins = minsTotal % 60;
+      if (dias > 0) return `${dias}d ${horas}h ${mins}m`;
+      if (horas > 0) return `${horas}h ${mins}m`;
+      return `${mins}m`;
+    }
+
+    function formatearFechaHora(ts) {
+      if (!ts) return '-';
+      const d = new Date(ts);
+      return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' +
+             d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escaparHTML(texto) {
+      const div = document.createElement('div');
+      div.innerText = texto;
+      return div.innerHTML;
+    }
+
+    function render() {
+      const tablero = document.getElementById('tablero');
+      const filtro = document.getElementById('buscador').value.trim().toUpperCase();
+      const ahora = Date.now();
+      tablero.innerHTML = '';
+
+      const filtradas = unidades.filter(u =>
+        u.interno.toUpperCase().includes(filtro) || u.motivo.toUpperCase().includes(filtro)
+      );
+
+      document.getElementById('total-unidades').innerText = filtradas.length;
+      document.getElementById('total-registros').innerText = `${logsMovimientos.length + unidades.length} registros`;
+
+      SECTORES.forEach(sec => {
+        const items = filtradas.filter(u => u.sector === sec.id);
+
+        const col = document.createElement('div');
+        col.className = `bg-[#1a2024] rounded-lg border border-gray-800 border-t-4 ${sec.borde} flex flex-col p-2.5 min-h-[75vh]`;
+        col.ondragover = e => e.preventDefault();
+        col.ondrop = () => moverUnidad(idArrastrado, sec.id);
+
+        col.innerHTML = `
+          <div class="flex justify-between items-center mb-3 px-1">
+            <h2 class="text-[11px] font-bold text-gray-300 tracking-wider">${sec.id}</h2>
+            <span class="bg-gray-800 text-gray-300 text-xs px-2 py-0.5 rounded-full font-bold">${items.length}</span>
+          </div>
+          <div class="space-y-2.5 flex-1">
+            ${items.map(u => {
+              const esEgreso = sec.id === 'LISTO PARA EGRESO';
+              const esUrgente = u.prioridad === 'URGENTE';
+              const segSector = Math.max(1, Math.floor((ahora - u.inicioSectorActual) / 1000));
+              const segTotal = Math.max(1, Math.floor((ahora - u.ingresoTaller) / 1000));
+              const alertaTiempo = segSector > 14400 ? 'text-red-400' : segSector > 7200 ? 'text-amber-400' : 'text-emerald-400';
+
+              return `
+                <div draggable="true" ondragstart="idArrastrado=${u.id}"
+                     class="bg-[#232a30] hover:bg-[#2a333a] border ${esUrgente ? 'border-red-500/60' : 'border-gray-700'} p-3 rounded-lg cursor-grab active:cursor-grabbing shadow transition">
+                  <div class="flex justify-between items-start mb-1">
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-extrabold text-white text-base">INT. ${escaparHTML(u.interno)}</span>
+                      ${esUrgente ? '<span class="text-[9px] bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded font-bold">URGENTE</span>' : ''}
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <button onclick="abrirModalEditar(${u.id})" class="text-gray-400 hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-gray-700 cursor-pointer" title="Editar">✎</button>
+                      <button onclick="darSalida(${u.id})" class="text-[10px] ${esEgreso ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/40' : 'bg-gray-700/70 text-gray-300 hover:bg-red-500/30 hover:text-red-300'} px-2 py-0.5 rounded font-bold cursor-pointer">
+                        ${esEgreso ? '✓ Egresar' : 'Salida'}
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <p class="text-xs text-gray-200 font-medium mb-2">${escaparHTML(u.motivo)}</p>
+
+                  <div class="bg-[#161b1f] rounded px-2 py-1.5 mb-2.5 flex justify-between items-center text-[10px] border border-gray-800">
+                    <span class="${alertaTiempo} font-bold">⏱ Sector: ${formatearDuracion(segSector)}</span>
+                    <span class="text-gray-400">Total: ${formatearDuracion(segTotal)}</span>
+                  </div>
+
+                  <select onchange="moverUnidad(${u.id}, this.value)"
+                          class="w-full bg-[#161b1f] text-[11px] text-gray-300 border border-gray-700 rounded px-2 py-1 focus:outline-none focus:border-[#1db954] cursor-pointer">
+                    ${SECTORES.map(opt => `<option value="${opt.id}" ${opt.id === sec.id ? 'selected' : ''}>${opt.id}</option>`).join('')}
+                  </select>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        tablero.appendChild(col);
+      });
+    }
+
+    function moverUnidad(id, nuevoSector) {
+      if (id === null) return;
+      const unidad = unidades.find(u => u.id === id);
+      if (unidad && unidad.sector !== nuevoSector) {
+        const ahora = Date.now();
+        const duracionSeg = Math.max(1, Math.round((ahora - unidad.inicioSectorActual) / 1000));
+
+        const registro = {
+          id: Date.now(),
+          sede: 'TALLER QUILMES',
+          interno: unidad.interno,
+          motivo: unidad.motivo,
+          sector: unidad.sector,
+          entrada: unidad.inicioSectorActual,
+          salida: ahora,
+          duracionSeg: duracionSeg,
+          estado: 'TRASLADO A ' + nuevoSector
+        };
+
+        logsMovimientos.unshift(registro);
+        enviarANube(registro);
+
+        unidad.sector = nuevoSector;
+        unidad.inicioSectorActual = ahora;
+        guardarLocal();
+        render();
+      }
+      idArrastrado = null;
+    }
+
+    function darSalida(id) {
+      const unidad = unidades.find(u => u.id === id);
+      if (!unidad) return;
+      if (!confirm(`¿Confirmar el egreso de Taller Quilmes del INT. ${unidad.interno}?`)) return;
+
+      const ahora = Date.now();
+      const duracionSeg = Math.max(1, Math.round((ahora - unidad.inicioSectorActual) / 1000));
+
+      const registroFinal = {
+        id: Date.now(),
+        sede: 'TALLER QUILMES',
+        interno: unidad.interno,
+        motivo: unidad.motivo,
+        sector: unidad.sector,
+        entrada: unidad.inicioSectorActual,
+        salida: ahora,
+        duracionSeg: duracionSeg,
+        estado: 'EGRESO DE TALLER'
+      };
+
+      logsMovimientos.unshift(registroFinal);
+      enviarANube(registroFinal);
+
+      unidades = unidades.filter(u => u.id !== id);
+      guardarLocal();
+      render();
+    }
+
+    function abrirEstadisticas() {
+      const ahora = Date.now();
+      const todosLosTramos = [
+        ...logsMovimientos,
+        ...unidades.map(u => ({
+          interno: u.interno,
+          motivo: u.motivo,
+          sector: u.sector,
+          entrada: u.inicioSectorActual,
+          salida: null,
+          duracionSeg: Math.max(1, Math.round((ahora - u.inicioSectorActual) / 1000)),
+          estado: 'EN CURSO'
+        }))
+      ];
+
+      const porSector = {};
+      SECTORES.forEach(s => porSector[s.id] = { totalSeg: 0, cantidad: 0, bar: s.bar });
+      todosLosTramos.forEach(t => {
+        if (!porSector[t.sector]) porSector[t.sector] = { totalSeg: 0, cantidad: 0, bar: 'bg-gray-500' };
+        porSector[t.sector].totalSeg += t.duracionSeg;
+        porSector[t.sector].cantidad += 1;
+      });
+
+      const listaSectores = Object.entries(porSector)
+        .map(([nombre, info]) => ({ nombre, ...info }))
+        .sort((a, b) => b.totalSeg - a.totalSeg);
+
+      const maxSeg = listaSectores[0]?.totalSeg || 1;
+      document.getElementById('ranking-sectores').innerHTML = listaSectores.map((s, idx) => {
+        const pct = Math.round((s.totalSeg / maxSeg) * 100);
+        const promSeg = s.cantidad > 0 ? Math.round(s.totalSeg / s.cantidad) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-bold ${idx === 0 && s.totalSeg > 0 ? 'text-amber-400' : 'text-gray-200'}">
+                ${idx === 0 && s.totalSeg > 0 ? '🏆 ' : ''}${s.nombre}
+              </span>
+              <span class="text-gray-300 font-semibold">
+                ${formatearDuracion(s.totalSeg)} <span class="text-gray-500 text-[10px]">(Prom: ${formatearDuracion(promSeg)})</span>
+              </span>
+            </div>
+            <div class="w-full bg-gray-800 rounded-full h-2">
+              <div class="${s.bar} h-2 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const porInterno = {};
+      todosLosTramos.forEach(t => {
+        if (!porInterno[t.interno]) porInterno[t.interno] = { motivo: t.motivo, sectores: {}, totalSeg: 0 };
+        porInterno[t.interno].sectores[t.sector] = (porInterno[t.interno].sectores[t.sector] || 0) + t.duracionSeg;
+        porInterno[t.interno].totalSeg += t.duracionSeg;
+      });
+
+      const listaInternos = Object.entries(porInterno).map(([interno, data]) => {
+        const topSector = Object.entries(data.sectores).sort((a, b) => b[1] - a[1])[0];
+        return {
+          interno,
+          motivo: data.motivo,
+          totalSeg: data.totalSeg,
+          mayorSector: topSector ? topSector[0] : '-',
+          mayorSeg: topSector ? topSector[1] : 0
+        };
+      });
+
+      document.getElementById('ranking-internos').innerHTML = listaInternos.length === 0
+        ? '<p class="text-xs text-gray-500">Sin datos registrados aún.</p>'
+        : listaInternos.map(item => `
+          <div class="bg-[#1a2024] border border-gray-800 p-2.5 rounded-lg flex justify-between items-center text-xs">
+            <div>
+              <span class="font-bold text-white">INT. ${escaparHTML(item.interno)}</span>
+              <span class="text-gray-400 text-[11px] block">${escaparHTML(item.motivo)}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-amber-400 font-bold block">Mayor tiempo: ${item.mayorSector} (${formatearDuracion(item.mayorSeg)})</span>
+              <span class="text-gray-500 text-[10px]">Tiempo total taller: ${formatearDuracion(item.totalSeg)}</span>
+            </div>
+          </div>
+        `).join('');
+
+      document.getElementById('tabla-movimientos').innerHTML = todosLosTramos.map(t => `
+        <tr class="hover:bg-[#1a2024]">
+          <td class="py-2 px-2 font-bold text-white">INT. ${escaparHTML(t.interno)}</td>
+          <td class="py-2 px-2 text-gray-300">${escaparHTML(t.motivo)}</td>
+          <td class="py-2 px-2 text-gray-200">${escaparHTML(t.sector)}</td>
+          <td class="py-2 px-2 text-gray-400">${formatearFechaHora(t.entrada)}</td>
+          <td class="py-2 px-2 text-gray-400">${t.salida ? formatearFechaHora(t.salida) : 'En sector'}</td>
+          <td class="py-2 px-2 font-bold text-emerald-400">${formatearDuracion(t.duracionSeg)}</td>
+          <td class="py-2 px-2 text-[10px] text-gray-400">${escaparHTML(t.estado)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('modal-stats').classList.remove('hidden');
+      document.getElementById('modal-stats').classList.add('flex');
+    }
+
+    function cerrarEstadisticas() {
+      document.getElementById('modal-stats').classList.add('hidden');
+      document.getElementById('modal-stats').classList.remove('flex');
+    }
+
+    function exportarCSV() {
+      const ahora = Date.now();
+      const filas = [
+        ['SEDE', 'INTERNO', 'MOTIVO', 'SECTOR', 'ENTRADA', 'SALIDA', 'DURACION_MINUTOS', 'ESTADO']
+      ];
+
+      const todos = [
+        ...logsMovimientos,
+        ...unidades.map(u => ({
+          interno: u.interno,
+          motivo: u.motivo,
+          sector: u.sector,
+          entrada: u.inicioSectorActual,
+          salida: ahora,
+          duracionSeg: Math.max(1, Math.round((ahora - u.inicioSectorActual) / 1000)),
+          estado: 'EN CURSO'
+        }))
+      ];
+
+      todos.forEach(t => {
+        const mins = (t.duracionSeg / 60).toFixed(1).replace('.', ',');
+        filas.push([
+          'TALLER QUILMES',
+          t.interno,
+          `"${t.motivo.replace(/"/g, '""')}"`,
+          t.sector,
+          formatearFechaHora(t.entrada),
+          formatearFechaHora(t.salida),
+          mins,
+          t.estado
+        ]);
+      });
+
+      const csvContent = '\uFEFF' + filas.map(f => f.join(';')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Base_Tiempos_Taller_Quilmes_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    function poblarSelectSectores(seleccionado) {
+      const select = document.getElementById('input-sector');
+      select.innerHTML = SECTORES.map(s => `<option value="${s.id}" ${s.id === seleccionado ? 'selected' : ''}>${s.id}</option>`).join('');
+    }
+
+    function abrirModalNueva() {
+      document.getElementById('modal-titulo').innerText = 'Ingresar Unidad - Taller Quilmes';
+      document.getElementById('edit-id').value = '';
+      document.getElementById('input-interno').value = '';
+      document.getElementById('input-motivo').value = '';
+      document.getElementById('input-prioridad').value = 'NORMAL';
+      poblarSelectSectores('INGRESO / DIAGNÓSTICO');
+      document.getElementById('modal-unidad').classList.remove('hidden');
+      document.getElementById('modal-unidad').classList.add('flex');
+      document.getElementById('input-interno').focus();
+    }
+
+    function abrirModalEditar(id) {
+      const u = unidades.find(x => x.id === id);
+      if (!u) return;
+      document.getElementById('modal-titulo').innerText = `Editar INT. ${u.interno}`;
+      document.getElementById('edit-id').value = u.id;
+      document.getElementById('input-interno').value = u.interno;
+      document.getElementById('input-motivo').value = u.motivo;
+      document.getElementById('input-prioridad').value = u.prioridad || 'NORMAL';
+      poblarSelectSectores(u.sector);
+      document.getElementById('modal-unidad').classList.remove('hidden');
+      document.getElementById('modal-unidad').classList.add('flex');
+    }
+
+    function cerrarModal() {
+      document.getElementById('modal-unidad').classList.add('hidden');
+      document.getElementById('modal-unidad').classList.remove('flex');
+    }
+
+    function guardarUnidad() {
+      const editId = document.getElementById('edit-id').value;
+      const interno = document.getElementById('input-interno').value.trim().toUpperCase();
+      const motivo = document.getElementById('input-motivo').value.trim().toUpperCase();
+      const sector = document.getElementById('input-sector').value;
+      const prioridad = document.getElementById('input-prioridad').value;
+
+      if (!interno || !motivo) {
+        alert('Completá el número de interno y el motivo.');
+        return;
+      }
+
+      if (editId) {
+        const u = unidades.find(x => x.id === Number(editId));
+        if (u) {
+          if (u.sector !== sector) moverUnidad(u.id, sector);
+          u.interno = interno;
+          u.motivo = motivo;
+          u.prioridad = prioridad;
+        }
+      } else {
+        const ahora = Date.now();
+        unidades.push({
+          id: ahora,
+          interno,
+          motivo,
+          sector,
+          prioridad,
+          ingresoTaller: ahora,
+          inicioSectorActual: ahora
+        });
+      }
+
+      guardarLocal();
+      cerrarModal();
+      render();
+    }
+
+    function vaciarTablero() {
+      if (!confirm('¿Vaciar las unidades activas del tablero? (El historial de tiempos registrado se conserva salvo que lo borres desde Tiempos y Base)')) return;
+      unidades = [];
+      guardarLocal();
+      render();
+    }
+
+    function cargarEjemplos() {
+      if (!confirm('¿Restaurar los 4 internos de ejemplo (312, 314, 318, 325) con tiempos de prueba?')) return;
+      const demo = generarEjemplos();
+      unidades = demo.unidades;
+      logsMovimientos = demo.logs;
+      guardarLocal();
+      render();
+    }
+
+    function limpiarBaseDatos() {
+      if (!confirm('¿Borrar todo el historial de movimientos guardados?')) return;
+      logsMovimientos = [];
+      guardarLocal();
+      abrirEstadisticas();
+      render();
+    }
+
+    function abrirConfigNube() {
+      document.getElementById('input-webhook').value = webhookUrl;
+      document.getElementById('modal-nube').classList.remove('hidden');
+      document.getElementById('modal-nube').classList.add('flex');
+    }
+
+    function cerrarConfigNube() {
+      document.getElementById('modal-nube').classList.add('hidden');
+      document.getElementById('modal-nube').classList.remove('flex');
+    }
+
+    function guardarConfigNube() {
+      webhookUrl = document.getElementById('input-webhook').value.trim();
+      localStorage.setItem(CLAVE_WEBHOOK, webhookUrl);
+      actualizarIndicadorNube();
+      cerrarConfigNube();
+    }
+
+    function actualizarIndicadorNube() {
+      const el = document.getElementById('estado-nube');
+      if (webhookUrl) {
+        el.innerText = 'Conectada';
+        el.className = 'font-bold text-emerald-400';
+      } else {
+        el.innerText = 'Local';
+        el.className = 'font-bold text-gray-400';
+      }
+    }
+
+    inicializar();
+  </script>
+</body>
+</html>
